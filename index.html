@@ -2093,12 +2093,12 @@ const productColorMap = {
 async function fetchDashboardData(bustCache = false) {
   const query = bustCache ? `?refresh=${Date.now()}` : &quot;&quot;;
   try {
-    const response = await fetch(`./assets/data.json${query}`, { cache: &quot;no-store&quot; });
+    const response = await fetch(`./data.json${query}`, { cache: &quot;no-store&quot; });
     if (response.ok) return await response.json();
   } catch (error) {
     // 公域静态版没有 data.json，只有压缩后的 data.json.gz
   }
-  const gzipResponse = await fetch(`./assets/data.json.gz${query}`, { cache: &quot;no-store&quot; });
+  const gzipResponse = await fetch(`./data.json.gz${query}`, { cache: &quot;no-store&quot; });
   if (!gzipResponse.ok) throw new Error(`数据加载失败（${gzipResponse.status}）`);
   if (typeof DecompressionStream === &quot;undefined&quot;) throw new Error(&quot;当前浏览器不支持 gzip 解压，请使用新版 Chrome / Edge 打开&quot;);
   const stream = gzipResponse.body.pipeThrough(new DecompressionStream(&quot;gzip&quot;));
@@ -10192,7 +10192,7 @@ async function fetchCoreKeywordSource() {
   } catch (error) {
     // 公域静态版没有接口，回退到站点内打包的数据
   }
-  const gzipResponse = await fetch(&quot;./core-keyword/core-keyword-source.json.gz&quot;, { cache: &quot;no-store&quot; });
+  const gzipResponse = await fetch(&quot;./core-keyword-source.json.gz&quot;, { cache: &quot;no-store&quot; });
   if (!gzipResponse.ok) throw new Error(`数据读取失败（${gzipResponse.status}）`);
   if (typeof DecompressionStream === &quot;undefined&quot;) throw new Error(&quot;当前浏览器不支持 gzip 解压，请使用新版 Chrome / Edge 打开&quot;);
   const stream = gzipResponse.body.pipeThrough(new DecompressionStream(&quot;gzip&quot;));
