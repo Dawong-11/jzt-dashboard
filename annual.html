@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>年度总览 · 京准通投放看板</title>
+    <link rel="stylesheet" href="./styles.css?v=20261216a" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="side-nav" aria-label="页面导航">
+        <div class="brand">
+          <div class="brand-mark">J</div>
+          <div>
+            <strong>京准通</strong>
+            <span>投放看板</span>
+          </div>
+        </div>
+        <nav>
+          <a class="nav-primary" href="./">← 返回总览</a>
+          <a class="nav-primary" href="./annual.html">年度总览</a>
+          <a href="./core-keyword/">核心关键词趋势</a>
+          <a href="./definitions.html">口径说明</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <header class="hero">
+          <div>
+            <p class="eyebrow">ANNUAL REVIEW</p>
+            <h1>年度总览</h1>
+            <p class="period">2026-01-01 ~ 2026-12-08　·　5 个店铺　·　12 月为 MTD，仅作参考不参与趋势判断</p>
+          </div>
+        </header>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">OVERVIEW</p>
+              <h2>年度总览<span id="yrScope" class="yr-scope"></span></h2>
+            </div>
+            <div id="yrTabs" class="yr-tabs"></div>
+          </div>
+          <div id="yrKpi" class="yr-kpis"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">TREND</p>
+              <h2>月度趋势</h2>
+            </div>
+          </div>
+          <div class="yr-chart" id="yrChart1"></div>
+          <div class="yr-chart" id="yrChart2"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">DETAIL</p>
+              <h2>月度明细</h2>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="yr-table">
+              <thead>
+                <tr>
+                  <th>月份</th>
+                  <th>投放费用</th>
+                  <th>投放GMV</th>
+                  <th>店铺GMV</th>
+                  <th>ROI</th>
+                  <th>投放GMV占比</th>
+                  <th>投放费率</th>
+                </tr>
+              </thead>
+              <tbody id="yrRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SUMMARY</p>
+              <h2>结论</h2>
+            </div>
+          </div>
+          <ul class="yr-notes">
+            <li><strong>全年盘子</strong>：5 店店铺GMV 3,236.6 万，投放费用 232.8 万，投放GMV 1,784.1 万；整体 ROI 7.66，投放GMV占比 55.1%，投放费率 7.2%。</li>
+            <li><strong>前高后低</strong>：店铺GMV 1 月 307.2 万为峰值，9 月 224.2 万为谷底（−27%）；同期投放费用从 27.0 万降到 14.1 万（−48%），是主动收缩。</li>
+            <li><strong>减投换来效率改善</strong>：投放费率从 1 月 8.8% 降到 10 月 5.5%，投放GMV占比从 66.6% 降到 49.8%，自然成交占比在提高。</li>
+            <li><strong>结构问题在母婴自营</strong>：占 60.5% 的投放预算，ROI 6.52 为五店最低、投放费率 9.5% 为最高；常温自营 ROI 10.89 最高、费率 4.8% 最低，预算相对偏少。</li>
+            <li><strong>8 月最弱</strong>：ROI 6.48、店铺GMV 环比 −15%；叠加常温自营全站营销停投，该店投放GMV占比一度掉到 16.9%。11 月效率回升（ROI 7.64、费率 6.5%），但 GMV 仍在低位。</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+    <script src="./annual.js?v=20261216a"></script>
+  </body>
+</html>

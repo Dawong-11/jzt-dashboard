@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>京准通投放在线看板</title>
+    <link rel="stylesheet" href="./styles.css?v=20261216a" />
+  </head>
+  <body>
+    <div id="pageLoading" class="page-loading" aria-live="polite">
+      <div class="page-loading-card">
+        <strong>看板加载中</strong>
+        <span>数据量较大，请稍候，不要关闭页面</span>
+      </div>
+    </div>
+    <div class="app-shell">
+      <aside class="side-nav" aria-label="页面导航">
+        <div class="brand">
+          <div class="brand-mark">J</div>
+          <div>
+            <strong>京准通</strong>
+            <span>投放看板</span>
+          </div>
+        </div>
+        <nav>
+          <a class="nav-primary" href="/core-keyword/">核心关键词趋势</a>
+          <a class="nav-primary" href="#overview">总览页</a>
+          <div class="sub-nav" aria-label="总览页模块导航">
+            <a href="#overview">数据总览</a>
+            <a href="#trend">byday趋势</a>
+            <a href="#products">重点产品</a>
+            <a href="#share">投产结构</a>
+            <a href="#scenes">场景结构</a>
+            <a href="#detail">效果明细</a>
+          </div>
+          <a href="#keyword-analysis">关键词分析</a>
+          <a href="#audience-analysis">人群分析</a>
+          <a class="nav-primary" href="./annual.html">年度总览</a>
+          <a class="nav-primary nav-page" href="./definitions.html">口径说明</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <header class="hero">
+          <div>
+            <p class="eyebrow">JINGZHUNTONG PERFORMANCE</p>
+            <h1>京准通投放在线看板</h1>
+            <p id="periodText" class="period"></p>
+          </div>
+          <div class="hero-controls">
+            <button id="exportImage" class="ghost-button export-button" type="button">导出图片</button>
+            <div class="filters" aria-label="筛选项">
+              <label>
+                <span>店铺</span>
+                <select id="shopFilter"></select>
+              </label>
+              <label>
+                <span>投放类型</span>
+                <select id="deliveryTypeFilter">
+                  <option value="整体">整体</option>
+                  <option value="非全站营销">非全站营销</option>
+                  <option value="全站营销">全站营销</option>
+                </select>
+              </label>
+              <label>
+                <span>产品</span>
+                <select id="productFilter"></select>
+              </label>
+              <label>
+                <span>SKU</span>
+                <select id="skuFilter"></select>
+              </label>
+              <label>
+                <span>月份</span>
+                <select id="monthFilter"></select>
+              </label>
+              <label>
+                <span>开始日期</span>
+                <input id="startDateFilter" type="date" />
+              </label>
+              <label>
+                <span>结束日期</span>
+                <input id="endDateFilter" type="date" />
+              </label>
+            </div>
+          </div>
+        </header>
+
+        <section id="overview" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">OVERVIEW</p>
+              <h2>数据总览</h2>
+            </div>
+            <button id="resetFilters" class="ghost-button" type="button">重置筛选</button>
+          </div>
+          <div id="overviewSummary" class="analysis-card overview-summary"></div>
+          <div id="kpiGrid" class="kpi-grid"></div>
+        </section>
+
+        <section id="trend" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">BY DAY</p>
+              <h2>byday数据变化趋势</h2>
+            </div>
+          </div>
+          <div class="chart-panel">
+            <div id="trendSummary" class="analysis-card"></div>
+            <div id="overallTrendChart" class="chart-frame"></div>
+          </div>
+        </section>
+
+        <section id="products" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">TOP PRODUCTS</p>
+              <h2>重点产品趋势</h2>
+            </div>
+            <label class="inline-filter">
+              <span>趋势产品</span>
+              <select id="focusProductFilter"></select>
+            </label>
+          </div>
+          <div id="productTrendGrid" class="product-trend-grid"></div>
+        </section>
+
+        <section id="share" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SHARE</p>
+              <h2>投产结构</h2>
+            </div>
+          </div>
+          <div class="chart-panel">
+            <div id="shareSummary" class="analysis-card"></div>
+            <div id="shareChart" class="chart-frame compact"></div>
+          </div>
+        </section>
+
+        <section id="scenes" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SCENE MIX</p>
+              <h2>产品*营销场景结构</h2>
+            </div>
+            <label class="inline-filter compact-filter">
+              <span>查看方式</span>
+              <select id="sceneModeFilter">
+                <option value="scene" selected>场景为横轴</option>
+                <option value="product">产品为横轴</option>
+              </select>
+            </label>
+          </div>
+          <div id="sceneComparison" class="scene-comparison"></div>
+          <div class="chart-panel">
+            <div id="sceneSummary" class="analysis-card"></div>
+            <div id="sceneChart" class="chart-frame compact"></div>
+          </div>
+        </section>
+
+        <section id="detail" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">DETAIL</p>
+              <h2>效果明细</h2>
+            </div>
+          </div>
+          <div id="detailSummary" class="analysis-card table-summary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>产品</th>
+                  <th>花费</th>
+                  <th>ROI</th>
+                  <th>订单行</th>
+                  <th>GMV</th>
+                  <th>展现</th>
+                  <th>点击</th>
+                  <th>CPC</th>
+                  <th>CTR</th>
+                  <th>CVR</th>
+                  <th>ASP</th>
+                  <th>新客数</th>
+                  <th>新客占比</th>
+                  <th>消耗占比</th>
+                  <th>产出占比</th>
+                </tr>
+              </thead>
+              <tbody id="detailRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="keyword-analysis" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">KEYWORD</p>
+              <h2>关键词分析</h2>
+            </div>
+            <button id="keywordExportImage" class="ghost-button export-button" type="button">导出图片</button>
+          </div>
+          <div class="dashboard-filters" aria-label="关键词筛选项">
+            <label>
+              <span>店铺</span>
+              <select id="keywordShopFilter"></select>
+            </label>
+            <label>
+              <span>产品</span>
+              <select id="keywordProductFilter"></select>
+            </label>
+            <label>
+              <span>SKU</span>
+              <select id="keywordSkuFilter"></select>
+            </label>
+            <label>
+              <span>月份</span>
+              <select id="keywordMonthFilter"></select>
+            </label>
+            <label>
+              <span>开始日期</span>
+              <input id="keywordStartDateFilter" type="date" />
+            </label>
+            <label>
+              <span>结束日期</span>
+              <input id="keywordEndDateFilter" type="date" />
+            </label>
+            <div class="filter-actions">
+              <button id="keywordResetFilters" class="ghost-button" type="button">重置筛选</button>
+            </div>
+          </div>
+          <p class="filter-note">筛选逻辑：上方筛选控制本页图表、分析和总值；下方明细筛选仅控制表格明细。消耗占比始终以当前上方筛选后的总花费为分母。</p>
+          <div class="chart-panel dimension-panel">
+            <div id="keywordSummary" class="analysis-card"></div>
+            <div class="chart-frame compact dimension-chart-frame">
+              <label class="chart-filter compact-filter">
+                <span>营销场景</span>
+                <select id="keywordSceneFilter"></select>
+              </label>
+              <div id="keywordChart"></div>
+            </div>
+          </div>
+          <div class="detail-filter-bar" aria-label="关键词明细筛选">
+            <label>
+              <span>产品</span>
+              <select id="keywordDetailProductFilter"></select>
+            </label>
+            <label>
+              <span>营销场景</span>
+              <select id="keywordDetailSceneFilter"></select>
+            </label>
+            <label>
+              <span>关键词分类</span>
+              <select id="keywordDetailCategoryFilter"></select>
+            </label>
+            <label>
+              <span>关键词</span>
+              <select id="keywordDetailItemFilter"></select>
+            </label>
+            <button id="keywordDetailResetFilters" class="ghost-button" type="button">重置明细</button>
+            <small id="keywordTableNote"></small>
+          </div>
+          <div class="table-wrap dimension-table-wrap">
+            <table class="dimension-table">
+              <thead>
+                <tr>
+                  <th>产品</th>
+                  <th>关键词分类</th>
+                  <th>关键词</th>
+                  <th>花费</th>
+                  <th>消耗占比</th>
+                  <th>ROI</th>
+                  <th>订单行</th>
+                  <th>GMV</th>
+                  <th>展现</th>
+                  <th>点击</th>
+                  <th>CPC</th>
+                  <th>CTR</th>
+                  <th>CVR</th>
+                  <th>ASP</th>
+                </tr>
+              </thead>
+              <tbody id="keywordRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="audience-analysis" class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">AUDIENCE</p>
+              <h2>人群分析</h2>
+            </div>
+            <button id="audienceExportImage" class="ghost-button export-button" type="button">导出图片</button>
+          </div>
+          <div class="dashboard-filters" aria-label="人群筛选项">
+            <label>
+              <span>店铺</span>
+              <select id="audienceShopFilter"></select>
+            </label>
+            <label>
+              <span>产品</span>
+              <select id="audienceProductFilter"></select>
+            </label>
+            <label>
+              <span>SKU</span>
+              <select id="audienceSkuFilter"></select>
+            </label>
+            <label>
+              <span>月份</span>
+              <select id="audienceMonthFilter"></select>
+            </label>
+            <label>
+              <span>开始日期</span>
+              <input id="audienceStartDateFilter" type="date" />
+            </label>
+            <label>
+              <span>结束日期</span>
+              <input id="audienceEndDateFilter" type="date" />
+            </label>
+            <div class="filter-actions">
+              <button id="audienceResetFilters" class="ghost-button" type="button">重置筛选</button>
+            </div>
+          </div>
+          <p class="filter-note">筛选逻辑：上方筛选控制本页图表、分析和总值；下方明细筛选仅控制表格明细。消耗占比始终以当前上方筛选后的总花费为分母。</p>
+          <div class="chart-panel dimension-panel">
+            <div id="audienceSummary" class="analysis-card"></div>
+            <div class="chart-frame compact">
+              <div id="audienceChart"></div>
+            </div>
+          </div>
+          <div class="detail-filter-bar" aria-label="人群明细筛选">
+            <label>
+              <span>产品</span>
+              <select id="audienceDetailProductFilter"></select>
+            </label>
+            <label>
+              <span>人群分类</span>
+              <select id="audienceDetailCategoryFilter"></select>
+            </label>
+            <label>
+              <span>人群名称</span>
+              <select id="audienceDetailItemFilter"></select>
+            </label>
+            <button id="audienceDetailResetFilters" class="ghost-button" type="button">重置明细</button>
+            <small id="audienceTableNote"></small>
+          </div>
+          <div class="table-wrap dimension-table-wrap">
+            <table class="dimension-table">
+              <thead>
+                <tr>
+                  <th>产品</th>
+                  <th>人群分类</th>
+                  <th>人群名称</th>
+                  <th>花费</th>
+                  <th>消耗占比</th>
+                  <th>ROI</th>
+                  <th>订单行</th>
+                  <th>GMV</th>
+                  <th>展现</th>
+                  <th>点击</th>
+                  <th>CPC</th>
+                  <th>CTR</th>
+                  <th>CVR</th>
+                  <th>ASP</th>
+                </tr>
+              </thead>
+              <tbody id="audienceRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="./app.js?v=20261216a"></script>
+  </body>
+</html>
