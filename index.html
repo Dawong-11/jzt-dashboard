@@ -2229,6 +2229,7 @@ body.with-top-tabs .section{scroll-margin-top:44px}
       </main>
     </div>
     <script>
+window.__JZT_DATA_SOURCE = {&quot;core&quot;:&quot;./data.core.json.gz&quot;,&quot;keyword&quot;:&quot;./data.keyword.json.gz&quot;,&quot;audience&quot;:&quot;./data.audience.json.gz&quot;};
 const state = {
   data: null,
   shop: [&quot;全部店铺&quot;],
@@ -2349,19 +2350,28 @@ const productColorMap = {
   &quot;药食同源50g*3&quot;: &quot;#a16207&quot;,
 };
 
+// 公域单文件包按需拆分为 core / keyword / audience 三个数据文件（由单文件构建注入）；
+// 本地 8787 仍直接读取完整的 ./assets/data.json。
+const DATA_SOURCE = (typeof window !== &quot;undefined&quot; &amp;&amp; window.__JZT_DATA_SOURCE) || {
+  core: &quot;./assets/data.json&quot;,
+  keyword: null,
+  audience: null,
+};
+
+async function loadDatasetFile(url) {
+  // 公域静态版允许浏览器缓存并用 ETag 重新校验；本地 8787 响应自带 no-store，不会读到旧数据。
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`数据加载失败（${response.status}）`);
+  if (!/\.gz$/i.test(url)) return await response.json();
+  if ((response.headers.get(&quot;content-encoding&quot;) || &quot;&quot;).toLowerCase().includes(&quot;gzip&quot;)) return await response.json();
+  if (typeof DecompressionStream === &quot;undefined&quot;) throw new Error(&quot;当前浏览器不支持 gzip 解压，请使用新版 Chrome / Edge 打开&quot;);
+  const stream = response.body.pipeThrough(new DecompressionStream(&quot;gzip&quot;));
+  return JSON.parse(await new Response(stream).text());
+}
+
 async function fetchDashboardData(bustCache = false) {
   const query = bustCache ? `?refresh=${Date.now()}` : &quot;&quot;;
-  try {
-    const response = await fetch(`./data.json${query}`, { cache: &quot;no-store&quot; });
-    if (response.ok) return await response.json();
-  } catch (error) {
-    // 公域静态版没有 data.json，只有压缩后的 data.json.gz
-  }
-  const gzipResponse = await fetch(`./data.json.gz${query}`, { cache: &quot;no-store&quot; });
-  if (!gzipResponse.ok) throw new Error(`数据加载失败（${gzipResponse.status}）`);
-  if (typeof DecompressionStream === &quot;undefined&quot;) throw new Error(&quot;当前浏览器不支持 gzip 解压，请使用新版 Chrome / Edge 打开&quot;);
-  const stream = gzipResponse.body.pipeThrough(new DecompressionStream(&quot;gzip&quot;));
-  return JSON.parse(await new Response(stream).text());
+  return await loadDatasetFile(`${DATA_SOURCE.core}${query}`);
 }
 
 function detectStaticMode() {
@@ -2397,19 +2407,39 @@ fetchDashboardData()
     startAutoDataRefresh();
     hidePageLoading();
     sectionNavigation?.scrollToInitialHash();
+    loadDeferredDimensionData();
   })
   .catch((error) => {
     showPageLoadingError(error.message);
   });
 
+function loadDeferredDimensionData() {
+  const pending = [];
+  if (DATA_SOURCE.keyword &amp;&amp; !state.data.keyword_rows) pending.push(loadDimensionChunk(&quot;keyword&quot;, DATA_SOURCE.keyword));
+  if (DATA_SOURCE.audience &amp;&amp; !state.data.audience_rows) pending.push(loadDimensionChunk(&quot;audience&quot;, DATA_SOURCE.audience));
+  return Promise.all(pending);
+}
+
+async function loadDimensionChunk(kind, url) {
+  const key = `${kind}_rows`;
+  const label = kind === &quot;keyword&quot; ? &quot;关键词&quot; : &quot;人群&quot;;
+  try {
+    const payload = await loadDatasetFile(url);
+    state.data[key] = Array.isArray(payload) ? payload : payload[key] || [];
+    dataFingerprintValue = dataFingerprint(state.data);
+    initDimensionSection(state.data, kind);
+    render();
+  } catch (error) {
+    const summary = document.getElementById(kind === &quot;keyword&quot; ? &quot;keywordSummary&quot; : &quot;audienceSummary&quot;);
+    if (summary) {
+      summary.dataset.dimensionPlaceholder = &quot;error&quot;;
+      summary.innerHTML = `<h3>${label}分析</h3><p>${escapeHtml(label)}数据加载失败（${escapeHtml(error.message)}），请刷新页面重试。</p>`;
+    }
+  }
+}
+
 function initFilters(data) {
   applyDefaultPeriod(state, data, data.web_rows);
-  state.keywordFilters = createFilterState(data, data.keyword_rows);
-  state.audienceFilters = createFilterState(data, data.audience_rows);
-  state.keywordDetailFilters = createDetailFilterState(&quot;全部关键词分类&quot;, &quot;全部关键词&quot;);
-  state.audienceDetailFilters = createDetailFilterState(&quot;全部人群分类&quot;, &quot;全部人群&quot;);
-  applyKeywordDefaultScene(state.keywordFilters, data.keyword_rows);
-  state.keywordDetailFilters.scene = keywordDefaultScene(data.keyword_rows);
   const shops = [&quot;全部店铺&quot;, ...(data.shops || [])];
   const products = [&quot;全部产品&quot;, ...unique(data.products.map((item) => item[&quot;商品品线&quot;]))];
   const months = [&quot;全部月份&quot;, ...monthOptions(data.web_rows)];
@@ -2419,12 +2449,6 @@ function initFilters(data) {
   fillSelect(&quot;focusProductFilter&quot;, [&quot;默认Top3&quot;, ...products.filter((item) => item !== &quot;全部产品&quot;)]);
   fillSelect(&quot;skuFilter&quot;, [&quot;全部SKU&quot;, ...skuOptions(data.web_rows)]);
   fillSelect(&quot;monthFilter&quot;, months);
-  setupDashboardFilters(&quot;keyword&quot;, state.keywordFilters, &quot;keyword_rows&quot;, renderKeywordDashboard);
-  setupDashboardFilters(&quot;audience&quot;, state.audienceFilters, &quot;audience_rows&quot;, renderAudienceDashboard);
-  setupDimensionDetailFilters(&quot;keyword&quot;, state.keywordDetailFilters, renderKeywordDashboard);
-  setupDimensionDetailFilters(&quot;audience&quot;, state.audienceDetailFilters, renderAudienceDashboard);
-  document.getElementById(&quot;keywordExportImage&quot;).addEventListener(&quot;click&quot;, () => exportSectionImage(&quot;keyword-analysis&quot;, &quot;京准通关键词看板&quot;));
-  document.getElementById(&quot;audienceExportImage&quot;).addEventListener(&quot;click&quot;, () => exportSectionImage(&quot;audience-analysis&quot;, &quot;京准通人群看板&quot;));
   document.getElementById(&quot;sceneModeFilter&quot;).value = state.sceneMode;
   document.getElementById(&quot;deliveryTypeFilter&quot;).value = state.deliveryType;
   setupMultiSelect(&quot;shopFilter&quot;, &quot;全部店铺&quot;, (values) => {
@@ -2495,6 +2519,28 @@ function initFilters(data) {
   });
   document.getElementById(&quot;exportImage&quot;).addEventListener(&quot;click&quot;, exportDashboardImage);
   refreshSkuOptions();
+  if (data.keyword_rows) initDimensionSection(data, &quot;keyword&quot;);
+  if (data.audience_rows) initDimensionSection(data, &quot;audience&quot;);
+}
+
+function initDimensionSection(data, kind) {
+  if (kind === &quot;keyword&quot;) {
+    if (state.keywordFilters) return;
+    state.keywordFilters = createFilterState(data, data.keyword_rows);
+    state.keywordDetailFilters = createDetailFilterState(&quot;全部关键词分类&quot;, &quot;全部关键词&quot;);
+    applyKeywordDefaultScene(state.keywordFilters, data.keyword_rows);
+    state.keywordDetailFilters.scene = keywordDefaultScene(data.keyword_rows);
+    setupDashboardFilters(&quot;keyword&quot;, state.keywordFilters, &quot;keyword_rows&quot;, renderKeywordDashboard);
+    setupDimensionDetailFilters(&quot;keyword&quot;, state.keywordDetailFilters, renderKeywordDashboard);
+    document.getElementById(&quot;keywordExportImage&quot;).addEventListener(&quot;click&quot;, () => exportSectionImage(&quot;keyword-analysis&quot;, &quot;京准通关键词看板&quot;));
+    return;
+  }
+  if (state.audienceFilters) return;
+  state.audienceFilters = createFilterState(data, data.audience_rows);
+  state.audienceDetailFilters = createDetailFilterState(&quot;全部人群分类&quot;, &quot;全部人群&quot;);
+  setupDashboardFilters(&quot;audience&quot;, state.audienceFilters, &quot;audience_rows&quot;, renderAudienceDashboard);
+  setupDimensionDetailFilters(&quot;audience&quot;, state.audienceDetailFilters, renderAudienceDashboard);
+  document.getElementById(&quot;audienceExportImage&quot;).addEventListener(&quot;click&quot;, () => exportSectionImage(&quot;audience-analysis&quot;, &quot;京准通人群看板&quot;));
 }
 
 function fillSelect(id, values) {
@@ -3121,9 +3167,28 @@ function render() {
   renderSceneChart(&quot;sceneChart&quot;, productScenes, scenes, products);
   renderAnalysis(&quot;detailSummary&quot;, detailSummary(products, totals));
   renderTable(products, rows, totals);
-  syncDimensionFiltersFromGlobal();
-  renderKeywordDashboard();
-  renderAudienceDashboard();
+  if (state.keywordFilters) {
+    syncDashboardFiltersFromGlobal(&quot;keyword&quot;, state.keywordFilters, &quot;keyword_rows&quot;);
+    renderKeywordDashboard();
+  } else {
+    renderDimensionPlaceholder(&quot;keyword&quot;);
+  }
+  if (state.audienceFilters) {
+    syncDashboardFiltersFromGlobal(&quot;audience&quot;, state.audienceFilters, &quot;audience_rows&quot;);
+    renderAudienceDashboard();
+  } else {
+    renderDimensionPlaceholder(&quot;audience&quot;);
+  }
+}
+
+function renderDimensionPlaceholder(kind) {
+  const label = kind === &quot;keyword&quot; ? &quot;关键词&quot; : &quot;人群&quot;;
+  const summary = document.getElementById(kind === &quot;keyword&quot; ? &quot;keywordSummary&quot; : &quot;audienceSummary&quot;);
+  if (!summary || summary.dataset.dimensionPlaceholder) return;
+  summary.dataset.dimensionPlaceholder = &quot;1&quot;;
+  summary.innerHTML = `<h3>${label}分析</h3><p>${label}数据正在加载，稍后自动展示…</p>`;
+  const tbody = document.getElementById(kind === &quot;keyword&quot; ? &quot;keywordRows&quot; : &quot;audienceRows&quot;);
+  if (tbody) tbody.innerHTML = `<tr><td colspan=&quot;14&quot;>数据加载中…</td></tr>`;
 }
 
 function renderKeywordDashboard() {
