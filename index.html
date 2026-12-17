@@ -11429,47 +11429,52 @@ async function fetchCoreKeywordSource() {
   buttons.forEach(function (b) {
     b.addEventListener("click", function () { selectTab(b.getAttribute("data-tab")); });
   });
+  function bindFrame(f) {
+    try {
+      var doc = f.contentDocument;
+      if (!doc || doc.__jztNavBound) return;
+      doc.__jztNavBound = true;
+      doc.addEventListener("click", function (e) {
+        if (e.defaultPrevented) return;
+        var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+        if (!a) return;
+        var href = a.getAttribute("href") || "";
+        if (href.indexOf("#jzt:") === 0) {
+          e.preventDefault();
+          selectTab(href.slice(5));
+          return;
+        }
+        if (href.charAt(0) === "#" && href.length > 1) {
+          e.preventDefault();
+          var target = doc.getElementById(href.slice(1));
+          if (target) {
+            var top = target.getBoundingClientRect().top + f.contentWindow.scrollY - 8;
+            f.contentWindow.scrollTo(0, Math.max(0, top));
+          }
+          return;
+        }
+        var pageTabs = {
+          "/": "overview",
+          "./": "overview",
+          "./index.html": "overview",
+          "/index.html": "overview",
+          "./annual.html": "annual",
+          "/annual.html": "annual",
+          "./definitions.html": "definitions",
+          "/definitions.html": "definitions",
+          "./core-keyword/": "keyword",
+          "/core-keyword/": "keyword"
+        };
+        if (pageTabs[href]) {
+          e.preventDefault();
+          selectTab(pageTabs[href]);
+        }
+      });
+    } catch (err) {}
+  }
   frames.forEach(function (f) {
-    f.addEventListener("load", function () {
-      try {
-        f.contentDocument.addEventListener("click", function (e) {
-          if (e.defaultPrevented) return;
-          var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
-          if (!a) return;
-          var href = a.getAttribute("href") || "";
-          if (href.indexOf("#jzt:") === 0) {
-            e.preventDefault();
-            selectTab(href.slice(5));
-            return;
-          }
-          if (href.charAt(0) === "#" && href.length > 1) {
-            e.preventDefault();
-            var target = f.contentDocument.getElementById(href.slice(1));
-            if (target) {
-              var top = target.getBoundingClientRect().top + f.contentWindow.scrollY - 8;
-              f.contentWindow.scrollTo(0, Math.max(0, top));
-            }
-            return;
-          }
-          var pageTabs = {
-            "/": "overview",
-            "./": "overview",
-            "./index.html": "overview",
-            "/index.html": "overview",
-            "./annual.html": "annual",
-            "/annual.html": "annual",
-            "./definitions.html": "definitions",
-            "/definitions.html": "definitions",
-            "./core-keyword/": "keyword",
-            "/core-keyword/": "keyword"
-          };
-          if (pageTabs[href]) {
-            e.preventDefault();
-            selectTab(pageTabs[href]);
-          }
-        });
-      } catch (err) {}
-    });
+    f.addEventListener("load", function () { bindFrame(f); });
+    bindFrame(f);
   });
   window.jztSelectTab = selectTab;
   var initial = (location.hash || "").replace(/^#/, "");
