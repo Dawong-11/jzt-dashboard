@@ -1,2 +1,12 @@
-/*
+/
   Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/core-keyword-source.json.gz
+  Cache-Control: no-cache
+/data-core-bdbdbba29d.json.gz
+  Cache-Control: public, max-age=31536000, immutable
+/data-keyword-c001e39ab2.json.gz
+  Cache-Control: public, max-age=31536000, immutable
+/data-audience-36fd95df36.json.gz
+  Cache-Control: public, max-age=31536000, immutable
