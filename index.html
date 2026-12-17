@@ -57,7 +57,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#fff;color:#1e2430;fon
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @supports (zoom: 1) {
@@ -1615,6 +1615,7 @@ body.static-mode .export-button {
 }
 html,body{scrollbar-width:none}
 html{background:var(--lc-gutter)}
+html{scroll-behavior:auto}
 html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important}
 body{
   background:var(--lc-gutter);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,Arial,sans-serif;
@@ -1855,6 +1856,12 @@ body.with-top-tabs .app-shell{min-height:calc(100vh - 38px)}
 /* 侧栏品牌图标与左上角 J 标识重复：只保留左上角 1 个 */
 .brand-mark{display:none}
 .brand{padding:0 8px 12px}
+
+/* 侧栏导航：直接跳转、避开顶部标签栏遮挡、显示当前模块 */
+body.with-top-tabs .section{scroll-margin-top:44px}
+.side-nav a.is-active{background:rgba(255,255,255,.10);color:#fff}
+.side-nav .nav-primary.is-active{background:rgba(255,255,255,.08)}
+.sub-nav a.is-active{background:rgba(255,255,255,.08);color:#fff}
 
 </style>
   </head>
@@ -2389,6 +2396,7 @@ fetchDashboardData()
     render();
     startAutoDataRefresh();
     hidePageLoading();
+    sectionNavigation?.scrollToInitialHash();
   })
   .catch((error) => {
     showPageLoadingError(error.message);
@@ -2971,6 +2979,67 @@ function matchesDeliveryType(row, deliveryType) {
 document.addEventListener(&quot;click&quot;, () => {
   document.querySelectorAll(&quot;.multi-select.open&quot;).forEach((control) => control.classList.remove(&quot;open&quot;));
 });
+
+function setupSectionNavigation() {
+  const nav = document.querySelector(&quot;.side-nav&quot;);
+  if (!nav) return null;
+  const links = [...nav.querySelectorAll('a[href^=&quot;#&quot;]')];
+  const sectionIds = [...new Set(links.map((link) => (link.getAttribute(&quot;href&quot;) || &quot;&quot;).slice(1)).filter(Boolean))];
+  const headerOffset = () => {
+    const bar = document.querySelector(&quot;.top-tabs&quot;);
+    if (!bar) return 10;
+    const style = window.getComputedStyle(bar);
+    if (style.position !== &quot;sticky&quot; &amp;&amp; style.position !== &quot;fixed&quot;) return 10;
+    return Math.min(bar.getBoundingClientRect().height || 0, 64) + 8;
+  };
+  const setActive = (id) => {
+    links.forEach((link) => link.classList.toggle(&quot;is-active&quot;, link.getAttribute(&quot;href&quot;) === `#${id}`));
+  };
+  const scrollToId = (id) => {
+    const target = document.getElementById(id);
+    if (!target) return false;
+    const top = target.getBoundingClientRect().top + window.scrollY - headerOffset();
+    window.scrollTo({ top: Math.max(0, top), behavior: &quot;auto&quot; });
+    setActive(id);
+    return true;
+  };
+  nav.addEventListener(&quot;click&quot;, (event) => {
+    const link = event.target &amp;&amp; event.target.closest ? event.target.closest('a[href^=&quot;#&quot;]') : null;
+    if (!link || !nav.contains(link)) return;
+    const id = (link.getAttribute(&quot;href&quot;) || &quot;&quot;).slice(1);
+    if (!id) return;
+    event.preventDefault();
+    scrollToId(id);
+  });
+  let ticking = false;
+  const syncActive = () => {
+    ticking = false;
+    if (!sectionIds.length) return;
+    const marker = headerOffset() + 24;
+    let current = sectionIds[0];
+    for (const id of sectionIds) {
+      const target = document.getElementById(id);
+      if (target &amp;&amp; target.getBoundingClientRect().top <= marker) current = id;
+    }
+    setActive(current);
+  };
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(syncActive);
+  };
+  window.addEventListener(&quot;scroll&quot;, onScroll, { passive: true });
+  window.addEventListener(&quot;resize&quot;, onScroll, { passive: true });
+  syncActive();
+  return {
+    scrollToInitialHash() {
+      const id = decodeURIComponent((window.location.hash || &quot;&quot;).replace(/^#/, &quot;&quot;));
+      if (id &amp;&amp; sectionIds.includes(id)) scrollToId(id);
+    },
+  };
+}
+const sectionNavigation = setupSectionNavigation();
+
 
 function refreshSkuOptions() {
   const rows = state.data.web_rows.filter((row) => {
@@ -4755,7 +4824,7 @@ function emptySvg(text) {
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @supports (zoom: 1) {
@@ -6313,6 +6382,7 @@ body.static-mode .export-button {
 }
 html,body{scrollbar-width:none}
 html{background:var(--lc-gutter)}
+html{scroll-behavior:auto}
 html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important}
 body{
   background:var(--lc-gutter);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,Arial,sans-serif;
@@ -6553,6 +6623,12 @@ body.with-top-tabs .app-shell{min-height:calc(100vh - 38px)}
 /* 侧栏品牌图标与左上角 J 标识重复：只保留左上角 1 个 */
 .brand-mark{display:none}
 .brand{padding:0 8px 12px}
+
+/* 侧栏导航：直接跳转、避开顶部标签栏遮挡、显示当前模块 */
+body.with-top-tabs .section{scroll-margin-top:44px}
+.side-nav a.is-active{background:rgba(255,255,255,.10);color:#fff}
+.side-nav .nav-primary.is-active{background:rgba(255,255,255,.08)}
+.sub-nav a.is-active{background:rgba(255,255,255,.08);color:#fff}
 
 </style>
   </head>
@@ -6848,7 +6924,7 @@ body.with-top-tabs .app-shell{min-height:calc(100vh - 38px)}
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @supports (zoom: 1) {
@@ -8406,6 +8482,7 @@ body.static-mode .export-button {
 }
 html,body{scrollbar-width:none}
 html{background:var(--lc-gutter)}
+html{scroll-behavior:auto}
 html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important}
 body{
   background:var(--lc-gutter);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,Arial,sans-serif;
@@ -8646,6 +8723,12 @@ body.with-top-tabs .app-shell{min-height:calc(100vh - 38px)}
 /* 侧栏品牌图标与左上角 J 标识重复：只保留左上角 1 个 */
 .brand-mark{display:none}
 .brand{padding:0 8px 12px}
+
+/* 侧栏导航：直接跳转、避开顶部标签栏遮挡、显示当前模块 */
+body.with-top-tabs .section{scroll-margin-top:44px}
+.side-nav a.is-active{background:rgba(255,255,255,.10);color:#fff}
+.side-nav .nav-primary.is-active{background:rgba(255,255,255,.08)}
+.sub-nav a.is-active{background:rgba(255,255,255,.08);color:#fff}
 
 </style>
   </head>
@@ -8774,7 +8857,7 @@ body.with-top-tabs .app-shell{min-height:calc(100vh - 38px)}
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 @supports (zoom: 1) {
@@ -10332,6 +10415,7 @@ body.static-mode .export-button {
 }
 html,body{scrollbar-width:none}
 html{background:var(--lc-gutter)}
+html{scroll-behavior:auto}
 html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important}
 body{
   background:var(--lc-gutter);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Microsoft YaHei&quot;,Arial,sans-serif;
@@ -10572,6 +10656,12 @@ body.with-top-tabs .app-shell{min-height:calc(100vh - 38px)}
 /* 侧栏品牌图标与左上角 J 标识重复：只保留左上角 1 个 */
 .brand-mark{display:none}
 .brand{padding:0 8px 12px}
+
+/* 侧栏导航：直接跳转、避开顶部标签栏遮挡、显示当前模块 */
+body.with-top-tabs .section{scroll-margin-top:44px}
+.side-nav a.is-active{background:rgba(255,255,255,.10);color:#fff}
+.side-nav .nav-primary.is-active{background:rgba(255,255,255,.08)}
+.sub-nav a.is-active{background:rgba(255,255,255,.08);color:#fff}
 
 </style>
     <style>
@@ -11343,12 +11433,39 @@ async function fetchCoreKeywordSource() {
     f.addEventListener("load", function () {
       try {
         f.contentDocument.addEventListener("click", function (e) {
+          if (e.defaultPrevented) return;
           var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
           if (!a) return;
           var href = a.getAttribute("href") || "";
           if (href.indexOf("#jzt:") === 0) {
             e.preventDefault();
             selectTab(href.slice(5));
+            return;
+          }
+          if (href.charAt(0) === "#" && href.length > 1) {
+            e.preventDefault();
+            var target = f.contentDocument.getElementById(href.slice(1));
+            if (target) {
+              var top = target.getBoundingClientRect().top + f.contentWindow.scrollY - 8;
+              f.contentWindow.scrollTo(0, Math.max(0, top));
+            }
+            return;
+          }
+          var pageTabs = {
+            "/": "overview",
+            "./": "overview",
+            "./index.html": "overview",
+            "/index.html": "overview",
+            "./annual.html": "annual",
+            "/annual.html": "annual",
+            "./definitions.html": "definitions",
+            "/definitions.html": "definitions",
+            "./core-keyword/": "keyword",
+            "/core-keyword/": "keyword"
+          };
+          if (pageTabs[href]) {
+            e.preventDefault();
+            selectTab(pageTabs[href]);
           }
         });
       } catch (err) {}
