@@ -6869,9 +6869,10 @@ body.with-top-tabs .section{scroll-margin-top:44px}
       const rangeLabel = `${monthName(rows[0].m).replace(&quot; &quot;, &quot;&quot;)}–${monthName(rows[rows.length - 1].m).replace(&quot; &quot;, &quot;&quot;)}`;
       notes.push(`<strong>月度走势</strong>：完整月（${rangeLabel}）内，店铺GMV ${monthName(peak.m)} 最高（${wan(peak.shopGmv)}），${monthName(trough.m)} 最低（${wan(trough.shopGmv)}，${pc(gmvChg, 0)}）；同期投放费用从 ${wan(peak.spend)} 变为 ${wan(trough.spend)}（${pc(spendChg, 0)}）${spendChg < 0 ? &quot;，投放同步收缩&quot; : &quot;&quot;}。`);
       const first = rows[0];
-      const best = rows.reduce((a, b) => (b.rate < a.rate ? b : a));
-      const shareWord = best.share < first.share ? &quot;，自然成交占比在提高&quot; : &quot;&quot;;
-      notes.push(`<strong>效率变化</strong>：投放费率从 ${monthName(first.m)} ${pc(first.rate)} 变为 ${monthName(best.m)} ${pc(best.rate)}，投放GMV占比从 ${pc(first.share)} 变为 ${pc(best.share)}${shareWord}。`);
+      const latest = rows[rows.length - 1];
+      const rateDelta = latest.rate < first.rate ? &quot;降至&quot; : &quot;变为&quot;;
+      const shareWord = latest.share < first.share ? &quot;，自然成交占比在提高&quot; : &quot;&quot;;
+      notes.push(`<strong>效率变化</strong>：投放费率从 ${monthName(first.m)} ${pc(first.rate)} ${rateDelta} ${monthName(latest.m)} ${pc(latest.rate)}，投放GMV占比从 ${pc(first.share)} 变为 ${pc(latest.share)}${shareWord}。`);
     }
 
     const stores = STORES.map((store) => {
@@ -6891,7 +6892,7 @@ body.with-top-tabs .section{scroll-margin-top:44px}
       const highRate = stores.reduce((a, b) => (b.rate > a.rate ? b : a));
       const highRoi = stores.reduce((a, b) => (b.roi > a.roi ? b : a));
       const lowRate = stores.reduce((a, b) => (b.rate < a.rate ? b : a));
-      notes.push(`<strong>店铺结构</strong>：${topSpend.store} 占投放预算 ${pc(topSpend.spendShare)}；ROI 最低为 ${lowRoi.store} ${lowRoi.roi.toFixed(2)}，投放费率最高为 ${highRate.store} ${pc(highRate.rate)}；${highRoi.store} ROI ${highRoi.roi.toFixed(2)} 最高${lowRate.store === highRoi.store ? `、投放费率 ${pc(lowRate.rate)} 最低` : &quot;&quot;}。`);
+      notes.push(`<strong>店铺结构</strong>：${topSpend.store} 占投放预算 ${pc(topSpend.spendShare)}；ROI 最低为 ${lowRoi.store} ${lowRoi.roi.toFixed(2)}，投放费率最高为 ${highRate.store} ${pc(highRate.rate)}；${highRoi.store} ROI ${highRoi.roi.toFixed(2)} 最高，${lowRate.store} 投放费率 ${pc(lowRate.rate)} 最低。`);
     }
 
     if (complete.length >= 3) {
