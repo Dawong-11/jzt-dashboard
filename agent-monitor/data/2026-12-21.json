@@ -820,5 +820,127 @@
     "看板生成：乐纯 UI v1.1；发布：GitHub Dawong-11/jzt-dashboard → Cloudflare Pages；线上逐字节校验 cloudflareVerified=true"
   ],
   "updatedAtLabel": "2026-12-21 18:50",
-  "decisionsNote": "4 / 4 已确认（12-21 18:50）"
+  "decisionsNote": "4 / 4 已确认（12-21 18:50）",
+  "ownerTimeline": [
+    {
+      "group": "今天 · 12-21",
+      "time": "12:55",
+      "kind": "决策",
+      "title": "LC-6976 新增技能「人群洞察与应用」",
+      "status": "已确认",
+      "statusTone": "ok",
+      "state": "done",
+      "detail": "您提出新增技能需求；18:50 确认暂时保持现状，12-22 由您补充优化"
+    },
+    {
+      "group": "今天 · 12-21",
+      "time": "17:55",
+      "kind": "关注",
+      "title": "LC-7002 口径更新（by 日 / by 小时）",
+      "status": "已生效",
+      "statusTone": "ok",
+      "state": "done",
+      "detail": "18:00 第 3 轮已按新口径执行；月度维度预警统一归 LC-6604"
+    },
+    {
+      "group": "今天 · 12-21",
+      "time": "18:50",
+      "kind": "审批",
+      "title": "4 项决策回复（时段只读 / 验收 / 6976·6980 / 三任务）",
+      "status": "已处理",
+      "statusTone": "ok",
+      "state": "done",
+      "detail": "1 允许只读查看计划投放时段；2 按建议等 13:30 汇报后评估；3 保持现状；4 验收通过"
+    },
+    {
+      "group": "今天 · 12-21",
+      "time": "18:50",
+      "kind": "审批",
+      "title": "持续 in_review 三任务验收",
+      "status": "已通过",
+      "statusTone": "ok",
+      "state": "done",
+      "detail": "LC-5879 / LC-6604 / LC-6609 验收通过；保持 in_review、不代签 done"
+    },
+    {
+      "group": "明天 · 12-22",
+      "time": "09:30",
+      "kind": "关注",
+      "title": "数据运营 商智 / 京准通登录态预检 + 13:00 兜底",
+      "status": "关注",
+      "statusTone": "blue",
+      "state": "pending",
+      "detail": "如登录态失效可能需您重登（自动化专用登录）"
+    },
+    {
+      "group": "明天 · 12-22",
+      "time": "10:30–12:30",
+      "kind": "关注",
+      "title": "LC-7002 试运行剩余 3 轮巡检",
+      "status": "关注",
+      "statusTone": "blue",
+      "state": "pending",
+      "detail": "10:30 / 11:30 / 12:30 三轮；10:30 起按只读查看计划投放时段起止"
+    },
+    {
+      "group": "明天 · 12-22",
+      "time": "13:30",
+      "kind": "审批",
+      "title": "LC-7002 试运行汇报 → 验收 + LC-7006 启用",
+      "status": "待决策",
+      "statusTone": "warn",
+      "state": "pending",
+      "detail": "按建议：先看 13:30 汇报，再评估试运行验收与 LC-7006 正式启用"
+    },
+    {
+      "group": "明天 · 12-22",
+      "time": "13:30 后",
+      "kind": "审批",
+      "title": "真实风控 / 策略优化路由接入",
+      "status": "待审批",
+      "statusTone": "warn",
+      "state": "pending",
+      "detail": "门禁：试运行顺畅无差错 + 您审批；当前保持模拟路由，不实际 @ 触发"
+    },
+    {
+      "group": "明天 · 12-22",
+      "time": "全天",
+      "kind": "决策",
+      "title": "LC-6976 新增技能 & LC-6980 启动",
+      "status": "待优化",
+      "statusTone": "warn",
+      "state": "pending",
+      "detail": "保持现状，等您补充优化；调度暂停催办，不改动状态与配置"
+    },
+    {
+      "group": "明天 · 12-22",
+      "time": "18:30",
+      "kind": "关注",
+      "title": "每日监测日报更新（看板 + 本任务评论）",
+      "status": "关注",
+      "statusTone": "blue",
+      "state": "pending",
+      "detail": "每日 18:30 自动采集、更新看板并在本任务回复；不发钉钉私信或外部渠道"
+    },
+    {
+      "group": "12-30",
+      "time": "09:00",
+      "kind": "审批",
+      "title": "LC-7024 阶段质量报告与优化建议交付",
+      "status": "待验收",
+      "statusTone": "warn",
+      "state": "pending",
+      "detail": "12-30 09:00 一次性唤醒生成正式报告，提交您验收"
+    },
+    {
+      "group": "持续",
+      "time": "—",
+      "kind": "关注",
+      "title": "Skill 装配补齐（7 个 Agent 为 0）",
+      "status": "待推进",
+      "statusTone": "gray",
+      "state": "pending",
+      "detail": "由您择机补充；调度监测只记录装配状态，不擅自配置"
+    }
+  ]
 }
