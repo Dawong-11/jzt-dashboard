@@ -4,9 +4,9 @@
   Cache-Control: no-cache
 /core-keyword-source.json.gz
   Cache-Control: no-cache
-/data-core-048af66594.json.gz
+/data-core-4c333dafff.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/data-keyword-1b36d09f19.json.gz
+/data-keyword-72ad872846.json.gz
   Cache-Control: public, max-age=31536000, immutable
 /data-audience-4b82acee27.json.gz
   Cache-Control: public, max-age=31536000, immutable
