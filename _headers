@@ -4,15 +4,11 @@
   Cache-Control: no-cache
 /core-keyword-source.json.gz
   Cache-Control: no-cache
-/data-core-4c333dafff.json.gz
-  Cache-Control: public, max-age=31536000, immutable
-/data-keyword-72ad872846.json.gz
-  Cache-Control: public, max-age=31536000, immutable
-/data-audience-4b82acee27.json.gz
-  Cache-Control: public, max-age=31536000, immutable
 /monitor.html
   Cache-Control: no-cache
-/agent-monitor/
-  Cache-Control: no-cache
-/agent-monitor/*
-  Cache-Control: no-cache
+/data-core-e54fc659f5.json.gz
+  Cache-Control: public, max-age=31536000, immutable
+/data-keyword-b6673b4b90.json.gz
+  Cache-Control: public, max-age=31536000, immutable
+/data-audience-ab78f77ba9.json.gz
+  Cache-Control: public, max-age=31536000, immutable
