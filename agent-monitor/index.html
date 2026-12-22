@@ -442,7 +442,8 @@ window.__MONITOR_DAYS__ = {"2026-12-21":{"date":"2026-12-21","day":1,"title":"�
       if (i < 0) return;
       p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
     });
-    if (p.d && DAYS[p.d]) state.date = p.d;
+    // 默认始终展示最新一天：旧标签页/旧链接里残留的历史 #d= 日期不再固定旧快照，避免顶部日期时间与最新更新时间不一致
+    if (p.d && DAYS[p.d] && p.d === DATES[0]) state.date = p.d;
     if (p.a) state.agent = p.a;
     if (p.t === "dec" || p.t === "risk") state.tab = p.t;
     if (p.tf === "all" || p.tf === "pending" || p.tf === "done") state.tlFilter = p.tf;
@@ -979,6 +980,36 @@ window.__MONITOR_DAYS__ = {"2026-12-21":{"date":"2026-12-21","day":1,"title":"�
     parseHash();
     render();
   });
+
+  // 自动对齐最新快照：页面停留期间若看板已发布更新，顶部日期时间同步刷新，避免读取旧快照
+  var embeddedLatestDate = DATES[0] || "";
+  function snapshotKey(d){
+    if (!d) return "";
+    return [d.date || "", d.snapshot || "", d.updatedAtLabel || "", d.final ? "1" : "0"].join("|");
+  }
+  var embeddedLatestKey = snapshotKey(DAYS[embeddedLatestDate]);
+  var checkingLatest = false;
+  function checkLatest(){
+    if (checkingLatest || !window.fetch) return;
+    checkingLatest = true;
+    fetch("data/index.json?ts=" + Date.now(), { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(ix){
+        if (!ix || !ix.latest) return false;
+        if (ix.latest !== embeddedLatestDate) return true;
+        return fetch("data/" + ix.latest + ".json?ts=" + Date.now(), { cache: "no-store" })
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){ return !!d && snapshotKey(d) !== embeddedLatestKey; });
+      })
+      .then(function(newer){
+        if (newer && state.date === embeddedLatestDate) location.reload();
+      })
+      .catch(function(){})
+      .then(function(){ checkingLatest = false; });
+  }
+  checkLatest();
+  setInterval(checkLatest, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkLatest(); });
 
   parseHash();
   render();
