@@ -16,3 +16,9 @@
   Cache-Control: no-cache
 /agent-monitor/*
   Cache-Control: no-cache
+/strategy-package/lc-7481/
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+/strategy-package/lc-7481/*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
