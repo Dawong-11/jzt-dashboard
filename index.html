@@ -2476,6 +2476,28 @@ function aggregateByDimension(rows, extraKeys = []) {
   return aggregate(rows, [key, ...extraKeys]).map((row) => ({ ...row, &quot;商品品线&quot;: row[key] }));
 }
 
+function preferredDimensionForShops(shops = []) {
+  const selected = selectedValues(shops, &quot;全部店铺&quot;);
+  if (!selected.length) return &quot;spec&quot;;
+  if (selected.every((shop) => String(shop).startsWith(&quot;POP&quot;))) return &quot;tob&quot;;
+  return &quot;spec&quot;;
+}
+
+function applyDimensionDefault(nextDimension) {
+  if (!nextDimension) return;
+  const changed = state.dimension !== nextDimension;
+  state.dimension = nextDimension;
+  const dimEl = document.getElementById(&quot;dimensionFilter&quot;);
+  if (dimEl) dimEl.value = nextDimension;
+  if (changed) {
+    state.product = [&quot;全部产品&quot;];
+    state.focusProduct = &quot;默认Top3&quot;;
+    setMultiValue(&quot;productFilter&quot;, state.product);
+    const fp = document.getElementById(&quot;focusProductFilter&quot;);
+    if (fp) fp.value = state.focusProduct;
+  }
+}
+
 function initFilters(data) {
   applyDefaultPeriod(state, data, data.web_rows);
   const shops = [&quot;全部店铺&quot;, ...(data.shops || [])];
@@ -2483,6 +2505,7 @@ function initFilters(data) {
   const tobs = [&quot;全部TOB分类&quot;, ...unique((data.tobs || []).map((item) => item[&quot;TOB分类&quot;]))];
   const months = [&quot;全部月份&quot;, ...monthOptions(data.web_rows)];
   state.shop = defaultShopSelection(data.shops || []);
+  state.dimension = preferredDimensionForShops(state.shop);
   fillSelect(&quot;shopFilter&quot;, shops);
   fillSelect(&quot;productFilter&quot;, products);
   fillSelect(&quot;tobFilter&quot;, tobs);
@@ -2494,6 +2517,7 @@ function initFilters(data) {
   document.getElementById(&quot;dimensionFilter&quot;).value = state.dimension;
   setupMultiSelect(&quot;shopFilter&quot;, &quot;全部店铺&quot;, (values) => {
     state.shop = values;
+    applyDimensionDefault(preferredDimensionForShops(state.shop));
     refreshSkuOptions();
     render();
   });
@@ -2534,10 +2558,9 @@ function initFilters(data) {
     render();
   });
   document.getElementById(&quot;dimensionFilter&quot;).addEventListener(&quot;change&quot;, (event) => {
-    state.dimension = event.target.value;
-    state.product = [&quot;全部产品&quot;];
-    state.focusProduct = &quot;默认Top3&quot;;
+    applyDimensionDefault(event.target.value);
     refreshGlobalFilterOptions();
+    refreshSkuOptions();
     render();
   });
   document.getElementById(&quot;startDateFilter&quot;).value = state.startDate;
@@ -2708,7 +2731,7 @@ function resetGlobalFilters() {
   const data = state.data;
   state.shop = defaultShopSelection(data.shops || []);
   state.product = [&quot;全部产品&quot;];
-  state.dimension = &quot;spec&quot;;
+  state.dimension = preferredDimensionForShops(state.shop);
   state.tob = [&quot;全部TOB分类&quot;];
   state.sku = [&quot;全部SKU&quot;];
   state.focusProduct = &quot;默认Top3&quot;;
