@@ -1871,8 +1871,9 @@ body.with-top-tabs .section{scroll-margin-top:44px}
 .filters label{min-width:0}
 .filters input[type=&quot;date&quot;]{padding-right:4px}
 @media (min-width:1201px){
-  .filters{grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,.85fr) minmax(126px,1.15fr) minmax(126px,1.15fr);gap:8px}
+  .filters{grid-template-columns:minmax(0,.9fr) minmax(0,.72fr) minmax(0,.75fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.72fr) minmax(0,.7fr) minmax(118px,1.05fr) minmax(118px,1.05fr);gap:8px}
 }
+
 
 </style>
   </head>
@@ -1930,8 +1931,19 @@ body.with-top-tabs .section{scroll-margin-top:44px}
                 </select>
               </label>
               <label>
+                <span>分析维度</span>
+                <select id=&quot;dimensionFilter&quot;>
+                  <option value=&quot;spec&quot; selected>商品规格</option>
+                  <option value=&quot;tob&quot;>TOB分类</option>
+                </select>
+              </label>
+              <label>
                 <span>产品</span>
                 <select id=&quot;productFilter&quot;></select>
+              </label>
+              <label>
+                <span>TOB分类</span>
+                <select id=&quot;tobFilter&quot;></select>
               </label>
               <label>
                 <span>SKU</span>
@@ -2038,7 +2050,7 @@ body.with-top-tabs .section{scroll-margin-top:44px}
             <table>
               <thead>
                 <tr>
-                  <th>产品</th>
+                  <th id=&quot;detailDimensionHeader&quot;>商品规格</th>
                   <th>花费</th>
                   <th>ROI</th>
                   <th>订单行</th>
@@ -2240,11 +2252,13 @@ body.with-top-tabs .section{scroll-margin-top:44px}
       </main>
     </div>
     <script>
-window.__JZT_DATA_SOURCE = {&quot;core&quot;:&quot;./data-core-edf6391d79.json.gz&quot;,&quot;keyword&quot;:&quot;./data-keyword-93a797e0fd.json.gz&quot;,&quot;audience&quot;:&quot;./data-audience-aaef20dbd4.json.gz&quot;};
+window.__JZT_DATA_SOURCE = {&quot;core&quot;:&quot;./data-core-2fd573778d.json.gz&quot;,&quot;keyword&quot;:&quot;./data-keyword-022afc4753.json.gz&quot;,&quot;audience&quot;:&quot;./data-audience-58e33393b6.json.gz&quot;};
 const state = {
   data: null,
   shop: [&quot;全部店铺&quot;],
   product: [&quot;全部产品&quot;],
+  dimension: &quot;spec&quot;,
+  tob: [&quot;全部TOB分类&quot;],
   sku: [&quot;全部SKU&quot;],
   keywordFilters: null,
   audienceFilters: null,
@@ -2260,7 +2274,7 @@ const state = {
 
 const multiSelectBindings = {};
 const KEYWORD_DEFAULT_SCENE = &quot;常规推广-关键词&quot;;
-const DEFAULT_SHOPS = [&quot;低温自营&quot;, &quot;低温商仓&quot;];
+const DEFAULT_SHOPS = [&quot;低温自营&quot;];
 const DATA_REFRESH_INTERVAL_MS = 60000;
 let dataFingerprintValue = &quot;&quot;;
 let dataRefreshTimer = null;
@@ -2449,19 +2463,35 @@ async function loadDimensionChunk(kind, url) {
   }
 }
 
+function dimensionKey() {
+  return state.dimension === &quot;tob&quot; ? &quot;TOB分类&quot; : &quot;商品品线&quot;;
+}
+
+function dimensionLabel() {
+  return state.dimension === &quot;tob&quot; ? &quot;TOB分类&quot; : &quot;商品规格&quot;;
+}
+
+function aggregateByDimension(rows, extraKeys = []) {
+  const key = dimensionKey();
+  return aggregate(rows, [key, ...extraKeys]).map((row) => ({ ...row, &quot;商品品线&quot;: row[key] }));
+}
+
 function initFilters(data) {
   applyDefaultPeriod(state, data, data.web_rows);
   const shops = [&quot;全部店铺&quot;, ...(data.shops || [])];
   const products = [&quot;全部产品&quot;, ...unique(data.products.map((item) => item[&quot;商品品线&quot;]))];
+  const tobs = [&quot;全部TOB分类&quot;, ...unique((data.tobs || []).map((item) => item[&quot;TOB分类&quot;]))];
   const months = [&quot;全部月份&quot;, ...monthOptions(data.web_rows)];
   state.shop = defaultShopSelection(data.shops || []);
   fillSelect(&quot;shopFilter&quot;, shops);
   fillSelect(&quot;productFilter&quot;, products);
+  fillSelect(&quot;tobFilter&quot;, tobs);
   fillSelect(&quot;focusProductFilter&quot;, [&quot;默认Top3&quot;, ...products.filter((item) => item !== &quot;全部产品&quot;)]);
   fillSelect(&quot;skuFilter&quot;, [&quot;全部SKU&quot;, ...skuOptions(data.web_rows)]);
   fillSelect(&quot;monthFilter&quot;, months);
   document.getElementById(&quot;sceneModeFilter&quot;).value = state.sceneMode;
   document.getElementById(&quot;deliveryTypeFilter&quot;).value = state.deliveryType;
+  document.getElementById(&quot;dimensionFilter&quot;).value = state.dimension;
   setupMultiSelect(&quot;shopFilter&quot;, &quot;全部店铺&quot;, (values) => {
     state.shop = values;
     refreshSkuOptions();
@@ -2471,6 +2501,11 @@ function initFilters(data) {
     state.product = values;
     state.focusProduct = &quot;默认Top3&quot;;
     document.getElementById(&quot;focusProductFilter&quot;).value = state.focusProduct;
+    refreshSkuOptions();
+    render();
+  });
+  setupMultiSelect(&quot;tobFilter&quot;, &quot;全部TOB分类&quot;, (values) => {
+    state.tob = values;
     refreshSkuOptions();
     render();
   });
@@ -2496,6 +2531,13 @@ function initFilters(data) {
   document.getElementById(&quot;deliveryTypeFilter&quot;).addEventListener(&quot;change&quot;, (event) => {
     state.deliveryType = event.target.value;
     refreshSkuOptions();
+    render();
+  });
+  document.getElementById(&quot;dimensionFilter&quot;).addEventListener(&quot;change&quot;, (event) => {
+    state.dimension = event.target.value;
+    state.product = [&quot;全部产品&quot;];
+    state.focusProduct = &quot;默认Top3&quot;;
+    refreshGlobalFilterOptions();
     render();
   });
   document.getElementById(&quot;startDateFilter&quot;).value = state.startDate;
@@ -2613,21 +2655,26 @@ function reconcileGlobalFiltersAfterDataReload(oldData, nextData) {
   if (wasDefaultPeriod) applyDefaultPeriod(state, nextData, nextData.web_rows);
   state.shop = keepSelectionInOptions(state.shop, &quot;全部店铺&quot;, [&quot;全部店铺&quot;, ...(nextData.shops || [])]);
   state.product = keepSelectionInOptions(state.product, &quot;全部产品&quot;, [&quot;全部产品&quot;, ...unique((nextData.products || []).map((item) => item[&quot;商品品线&quot;]))]);
+  state.tob = keepSelectionInOptions(state.tob, &quot;全部TOB分类&quot;, [&quot;全部TOB分类&quot;, ...unique((nextData.tobs || []).map((item) => item[&quot;TOB分类&quot;]))]);
 }
 
 function refreshGlobalFilterOptions() {
   const data = state.data;
   const shops = [&quot;全部店铺&quot;, ...(data.shops || [])];
   const products = [&quot;全部产品&quot;, ...unique((data.products || []).map((item) => item[&quot;商品品线&quot;]))];
+  const tobs = [&quot;全部TOB分类&quot;, ...unique((data.tobs || []).map((item) => item[&quot;TOB分类&quot;]))];
   const months = [&quot;全部月份&quot;, ...monthOptions(data.web_rows)];
   fillSelect(&quot;shopFilter&quot;, shops);
   fillSelect(&quot;productFilter&quot;, products);
+  fillSelect(&quot;tobFilter&quot;, tobs);
   fillSelect(&quot;focusProductFilter&quot;, [&quot;默认Top3&quot;, ...products.filter((item) => item !== &quot;全部产品&quot;)]);
   fillSelect(&quot;monthFilter&quot;, months);
   setMultiValue(&quot;shopFilter&quot;, state.shop);
   setMultiValue(&quot;productFilter&quot;, state.product);
+  setMultiValue(&quot;tobFilter&quot;, state.tob);
   setMultiValue(&quot;monthFilter&quot;, state.month);
   document.getElementById(&quot;deliveryTypeFilter&quot;).value = state.deliveryType;
+  document.getElementById(&quot;dimensionFilter&quot;).value = state.dimension;
   document.getElementById(&quot;startDateFilter&quot;).value = state.startDate;
   document.getElementById(&quot;endDateFilter&quot;).value = state.endDate;
   refreshSkuOptions();
@@ -2661,6 +2708,8 @@ function resetGlobalFilters() {
   const data = state.data;
   state.shop = defaultShopSelection(data.shops || []);
   state.product = [&quot;全部产品&quot;];
+  state.dimension = &quot;spec&quot;;
+  state.tob = [&quot;全部TOB分类&quot;];
   state.sku = [&quot;全部SKU&quot;];
   state.focusProduct = &quot;默认Top3&quot;;
   state.sceneMode = &quot;scene&quot;;
@@ -2668,10 +2717,12 @@ function resetGlobalFilters() {
   applyDefaultPeriod(state, data, data.web_rows);
   setMultiValue(&quot;shopFilter&quot;, state.shop);
   setMultiValue(&quot;productFilter&quot;, state.product);
+  setMultiValue(&quot;tobFilter&quot;, state.tob);
   setMultiValue(&quot;skuFilter&quot;, state.sku);
   document.getElementById(&quot;focusProductFilter&quot;).value = state.focusProduct;
   document.getElementById(&quot;sceneModeFilter&quot;).value = state.sceneMode;
   document.getElementById(&quot;deliveryTypeFilter&quot;).value = state.deliveryType;
+  document.getElementById(&quot;dimensionFilter&quot;).value = state.dimension;
   setMultiValue(&quot;monthFilter&quot;, state.month);
   document.getElementById(&quot;startDateFilter&quot;).value = state.startDate;
   document.getElementById(&quot;endDateFilter&quot;).value = state.endDate;
@@ -2715,6 +2766,7 @@ function createFilterState(data, rows = filterUniverse(data)) {
   const filters = {
     shop: defaultShopSelection(unique((rows || []).map((row) => row[&quot;店铺&quot;]))),
     product: [&quot;全部产品&quot;],
+    tob: [&quot;全部TOB分类&quot;],
     sku: [&quot;全部SKU&quot;],
     scene: [&quot;全部场景&quot;],
     deliveryType: &quot;整体&quot;,
@@ -2740,6 +2792,7 @@ function createDetailFilterState(categoryAll, itemAll) {
 function resetFilterState(filters, data, rows = filterUniverse(data)) {
   filters.shop = defaultShopSelection(unique((rows || []).map((row) => row[&quot;店铺&quot;])));
   filters.product = [&quot;全部产品&quot;];
+  filters.tob = [&quot;全部TOB分类&quot;];
   filters.sku = [&quot;全部SKU&quot;];
   filters.scene = [&quot;全部场景&quot;];
   filters.deliveryType = &quot;整体&quot;;
@@ -2764,6 +2817,7 @@ function syncDashboardFiltersFromGlobal(prefix, filters, rowKey) {
   const preservedScene = filters.scene;
   filters.shop = [...state.shop];
   filters.product = [...state.product];
+  filters.tob = [...state.tob];
   filters.sku = [...state.sku];
   filters.deliveryType = state.deliveryType;
   filters.month = [...state.month];
@@ -3019,11 +3073,12 @@ function filterRowsForFilters(rows, filters, options = {}) {
   return rows.filter((row) => {
     const shopOk = matchesSelection(row[&quot;店铺&quot;], filters.shop, &quot;全部店铺&quot;);
     const productOk = matchesSelection(row[&quot;商品品线&quot;], filters.product, &quot;全部产品&quot;);
+    const tobOk = !filters.tob || matchesSelection(row[&quot;TOB分类&quot;], filters.tob, &quot;全部TOB分类&quot;);
     const skuOk = options.ignoreSku || matchesSelection(row[&quot;SKU&quot;], filters.sku, &quot;全部SKU&quot;);
     const sceneOk = !filters.scene || matchesSelection(row[&quot;投放场景&quot;], filters.scene, &quot;全部场景&quot;);
     const deliveryTypeOk = matchesDeliveryType(row, filters.deliveryType || &quot;整体&quot;);
     const dateOk = (!filters.startDate || row[&quot;日期&quot;] >= filters.startDate) &amp;&amp; (!filters.endDate || row[&quot;日期&quot;] <= filters.endDate);
-    return shopOk &amp;&amp; productOk &amp;&amp; skuOk &amp;&amp; sceneOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
+    return shopOk &amp;&amp; productOk &amp;&amp; tobOk &amp;&amp; skuOk &amp;&amp; sceneOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
   });
 }
 
@@ -3102,9 +3157,10 @@ function refreshSkuOptions() {
   const rows = state.data.web_rows.filter((row) => {
     const shopOk = matchesSelection(row[&quot;店铺&quot;], state.shop, &quot;全部店铺&quot;);
     const productOk = matchesSelection(row[&quot;商品品线&quot;], state.product, &quot;全部产品&quot;);
+    const tobOk = matchesSelection(row[&quot;TOB分类&quot;], state.tob, &quot;全部TOB分类&quot;);
     const deliveryTypeOk = matchesDeliveryType(row, state.deliveryType);
     const dateOk = (!state.startDate || row[&quot;日期&quot;] >= state.startDate) &amp;&amp; (!state.endDate || row[&quot;日期&quot;] <= state.endDate);
-    return shopOk &amp;&amp; productOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
+    return shopOk &amp;&amp; productOk &amp;&amp; tobOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
   });
   const values = [&quot;全部SKU&quot;, ...skuOptions(rows)];
   state.sku = selectedValues(state.sku, &quot;全部SKU&quot;).filter((value) => values.includes(value));
@@ -3140,7 +3196,7 @@ function syncMonthFilterFor(prefix, filters, rowKey) {
 
 function refreshFocusProductOptions(products) {
   const available = products.map((item) => item[&quot;商品品线&quot;]);
-  const selectedProducts = selectedValues(state.product, &quot;全部产品&quot;);
+  const selectedProducts = dimensionKey() === &quot;商品品线&quot; ? selectedValues(state.product, &quot;全部产品&quot;) : [];
   const values = selectedProducts.length === 1 ? [&quot;默认Top3&quot;, selectedProducts[0]] : [&quot;默认Top3&quot;, ...available];
   if (state.focusProduct !== &quot;默认Top3&quot; &amp;&amp; !values.includes(state.focusProduct)) state.focusProduct = &quot;默认Top3&quot;;
   fillSelect(&quot;focusProductFilter&quot;, unique(values));
@@ -3148,7 +3204,7 @@ function refreshFocusProductOptions(products) {
 }
 
 function focusProductNames(products) {
-  const selectedProducts = selectedValues(state.product, &quot;全部产品&quot;);
+  const selectedProducts = dimensionKey() === &quot;商品品线&quot; ? selectedValues(state.product, &quot;全部产品&quot;) : [];
   if (selectedProducts.length === 1) return [selectedProducts[0]];
   if (state.focusProduct !== &quot;默认Top3&quot;) return [state.focusProduct];
   return products.slice(0, 3).map((item) => item[&quot;商品品线&quot;]);
@@ -3159,10 +3215,12 @@ function render() {
   const rows = filteredRows();
   const totals = addRates(sumRows(rows));
   const trend = aggregate(rows, [&quot;日期&quot;]).sort((a, b) => a[&quot;日期&quot;].localeCompare(b[&quot;日期&quot;]));
-  const products = addShares(aggregate(rows, [&quot;商品品线&quot;]));
+  const products = addShares(aggregateByDimension(rows));
   refreshFocusProductOptions(products);
   const topProducts = focusProductNames(products);
-  const productScenes = aggregate(rows, [&quot;商品品线&quot;, &quot;投放场景&quot;]);
+  const productScenes = aggregateByDimension(rows, [&quot;投放场景&quot;]);
+  const detailHeader = document.getElementById(&quot;detailDimensionHeader&quot;);
+  if (detailHeader) detailHeader.textContent = dimensionLabel();
   const scenes = addShares(aggregate(rows, [&quot;投放场景&quot;]));
 
   renderKpis(totals);
@@ -3240,10 +3298,11 @@ function filteredRows() {
   return state.data.web_rows.filter((row) => {
     const shopOk = matchesSelection(row[&quot;店铺&quot;], state.shop, &quot;全部店铺&quot;);
     const productOk = matchesSelection(row[&quot;商品品线&quot;], state.product, &quot;全部产品&quot;);
+    const tobOk = matchesSelection(row[&quot;TOB分类&quot;], state.tob, &quot;全部TOB分类&quot;);
     const skuOk = matchesSelection(row[&quot;SKU&quot;], state.sku, &quot;全部SKU&quot;);
     const deliveryTypeOk = matchesDeliveryType(row, state.deliveryType);
     const dateOk = (!state.startDate || row[&quot;日期&quot;] >= state.startDate) &amp;&amp; (!state.endDate || row[&quot;日期&quot;] <= state.endDate);
-    return shopOk &amp;&amp; productOk &amp;&amp; skuOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
+    return shopOk &amp;&amp; productOk &amp;&amp; tobOk &amp;&amp; skuOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
   });
 }
 
@@ -3381,8 +3440,8 @@ function valueChainScenarioText(spendChangeRate, gmvChangeRate) {
 }
 
 function valueChainProductDrivers(currentRows, previousRows) {
-  const currentByProduct = new Map(aggregate(currentRows, [&quot;商品品线&quot;]).map((row) => [row[&quot;商品品线&quot;], addRates(row)]));
-  const previousByProduct = new Map(aggregate(previousRows, [&quot;商品品线&quot;]).map((row) => [row[&quot;商品品线&quot;], addRates(row)]));
+  const currentByProduct = new Map(aggregateByDimension(currentRows).map((row) => [row[&quot;商品品线&quot;], addRates(row)]));
+  const previousByProduct = new Map(aggregateByDimension(previousRows).map((row) => [row[&quot;商品品线&quot;], addRates(row)]));
   const products = [...new Set([...currentByProduct.keys(), ...previousByProduct.keys()])];
   return products.flatMap((product) => {
     const current = currentByProduct.get(product) || addRates(sumRows([]));
@@ -3481,10 +3540,11 @@ function valueChainDelta(current, previous, isRate = false) {
 
 function renderProductTrends(rows, productNames) {
   const grid = document.getElementById(&quot;productTrendGrid&quot;);
+  const dimKey = dimensionKey();
   grid.classList.toggle(&quot;single-product&quot;, productNames.length === 1);
   grid.innerHTML = productNames
     .map((product) => {
-      const productRows = rows.filter((row) => row[&quot;商品品线&quot;] === product);
+      const productRows = rows.filter((row) => row[dimKey] === product);
       const trend = aggregate(productRows, [&quot;日期&quot;]).sort((a, b) => a[&quot;日期&quot;].localeCompare(b[&quot;日期&quot;]));
       const id = `product-chart-${slug(product)}`;
       const summary = productTrendSummary(product, trend, addRates(sumRows(productRows)));
@@ -3495,7 +3555,7 @@ function renderProductTrends(rows, productNames) {
     })
     .join(&quot;&quot;);
   productNames.forEach((product) => {
-    const productRows = rows.filter((row) => row[&quot;商品品线&quot;] === product);
+    const productRows = rows.filter((row) => row[dimKey] === product);
     const trend = aggregate(productRows, [&quot;日期&quot;]).sort((a, b) => a[&quot;日期&quot;].localeCompare(b[&quot;日期&quot;]));
     renderTrendChart(`product-chart-${slug(product)}`, trend, `${product} 趋势`);
   });
@@ -3646,7 +3706,7 @@ function renderShareChart(id, products) {
   }
   // Keep every product with spend in the active filter; the SVG grows with the list.
   const rows = products.filter((row) => Number(row[&quot;花费&quot;] || 0) > 0);
-  const previousProducts = addShares(aggregate(comparisonRows(), [&quot;商品品线&quot;]));
+  const previousProducts = addShares(aggregateByDimension(comparisonRows()));
   const previousShareMap = new Map(previousProducts.map((row) => [row[&quot;商品品线&quot;], { spend: Number(row[&quot;花费占比&quot;] || 0), gmv: Number(row[&quot;GMV占比&quot;] || 0) }]));
   const shareChange = (row, key) => {
     const previous = previousShareMap.get(row[&quot;商品品线&quot;]) || { spend: 0, gmv: 0 };
@@ -4431,14 +4491,14 @@ function overviewSummary(totals, currentRows) {
 function shopStrategyLabel() {
   const selected = selectedValues(state.shop, &quot;全部店铺&quot;);
   if (selected.length === 1) return selected[0];
-  if (DEFAULT_SHOPS.every((shop) => selected.includes(shop)) &amp;&amp; selected.length === DEFAULT_SHOPS.length) return &quot;低温自营+低温商仓&quot;;
+  if (DEFAULT_SHOPS.every((shop) => selected.includes(shop)) &amp;&amp; selected.length === DEFAULT_SHOPS.length) return &quot;低温自营&quot;;
   return selected.length ? selected.join(&quot;、&quot;) : &quot;当前店铺范围&quot;;
 }
 
 function shopStrategySummary(rows) {
   if (!rows.length) return &quot;<p><strong>投放策略</strong>：当前筛选范围暂无可用于策略判断的数据。</p>&quot;;
   const totalSpend = Number(sumRows(rows)[&quot;花费&quot;] || 0);
-  const products = aggregate(rows, [&quot;商品品线&quot;]).slice(0, 3);
+  const products = aggregateByDimension(rows).slice(0, 3);
   const scenes = aggregate(rows, [&quot;投放场景&quot;]);
   const productOrder = products.map((product, index) => `${index + 1}. ${escapeHtml(product[&quot;商品品线&quot;] || &quot;-&quot;)}（消耗占比 ${pct0(totalSpend ? Number(product[&quot;花费&quot;] || 0) / totalSpend : 0)}，ROI ${fmt2(product[&quot;ROI&quot;])}）`).join(&quot;；&quot;) || &quot;-&quot;;
   const channelOrder = scenes.slice(0, 2).map((scene, index) => `${index + 1}. ${escapeHtml(scene[&quot;投放场景&quot;] || &quot;-&quot;)}（消耗占比 ${pct0(totalSpend ? Number(scene[&quot;花费&quot;] || 0) / totalSpend : 0)}，ROI ${fmt2(scene[&quot;ROI&quot;])}）`).join(&quot;；&quot;) || &quot;-&quot;;
@@ -4467,7 +4527,7 @@ function signedAnalysisValue(value) {
 
 function overviewImpactSummary(currentRows, previousRows) {
   if (!previousRows.length) return &quot;&quot;;
-  const productKey = &quot;商品品线&quot;;
+  const productKey = dimensionKey();
   const sceneKey = &quot;投放场景&quot;;
   const productDeltas = comparisonImpactRows(currentRows, previousRows, [productKey]);
   const describe = (product) => {
@@ -4503,9 +4563,9 @@ function overviewImpactSummary(currentRows, previousRows) {
 function sceneComparisonSummary(currentRows, previousRows, mode = &quot;scene&quot;) {
   if (!previousRows.length) return &quot;&quot;;
   const isProductMode = mode === &quot;product&quot;;
-  const outerKey = isProductMode ? &quot;商品品线&quot; : &quot;投放场景&quot;;
-  const innerKey = isProductMode ? &quot;投放场景&quot; : &quot;商品品线&quot;;
-  const innerLabel = isProductMode ? &quot;主要渠道&quot; : &quot;主要产品&quot;;
+  const outerKey = isProductMode ? dimensionKey() : &quot;投放场景&quot;;
+  const innerKey = isProductMode ? &quot;投放场景&quot; : dimensionKey();
+  const innerLabel = isProductMode ? &quot;主要渠道&quot; : (state.dimension === &quot;tob&quot; ? &quot;主要TOB分类&quot; : &quot;主要产品&quot;);
   const deltas = comparisonImpactRows(currentRows, previousRows, [outerKey]);
   const sentence = (item) => {
     const outerName = item[outerKey] || &quot;-&quot;;
@@ -4534,10 +4594,11 @@ function comparisonRows() {
   return state.data.web_rows.filter((row) => {
     const shopOk = matchesSelection(row[&quot;店铺&quot;], state.shop, &quot;全部店铺&quot;);
     const productOk = matchesSelection(row[&quot;商品品线&quot;], state.product, &quot;全部产品&quot;);
+    const tobOk = matchesSelection(row[&quot;TOB分类&quot;], state.tob, &quot;全部TOB分类&quot;);
     const skuOk = matchesSelection(row[&quot;SKU&quot;], state.sku, &quot;全部SKU&quot;);
     const deliveryTypeOk = matchesDeliveryType(row, state.deliveryType);
     const dateOk = row[&quot;日期&quot;] >= range.start &amp;&amp; row[&quot;日期&quot;] <= range.end;
-    return shopOk &amp;&amp; productOk &amp;&amp; skuOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
+    return shopOk &amp;&amp; productOk &amp;&amp; tobOk &amp;&amp; skuOk &amp;&amp; deliveryTypeOk &amp;&amp; dateOk;
   });
 }
 
@@ -6714,8 +6775,9 @@ body.with-top-tabs .section{scroll-margin-top:44px}
 .filters label{min-width:0}
 .filters input[type=&quot;date&quot;]{padding-right:4px}
 @media (min-width:1201px){
-  .filters{grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,.85fr) minmax(126px,1.15fr) minmax(126px,1.15fr);gap:8px}
+  .filters{grid-template-columns:minmax(0,.9fr) minmax(0,.72fr) minmax(0,.75fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.72fr) minmax(0,.7fr) minmax(118px,1.05fr) minmax(118px,1.05fr);gap:8px}
 }
+
 
 </style>
   </head>
@@ -8911,8 +8973,9 @@ body.with-top-tabs .section{scroll-margin-top:44px}
 .filters label{min-width:0}
 .filters input[type=&quot;date&quot;]{padding-right:4px}
 @media (min-width:1201px){
-  .filters{grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,.85fr) minmax(126px,1.15fr) minmax(126px,1.15fr);gap:8px}
+  .filters{grid-template-columns:minmax(0,.9fr) minmax(0,.72fr) minmax(0,.75fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.72fr) minmax(0,.7fr) minmax(118px,1.05fr) minmax(118px,1.05fr);gap:8px}
 }
+
 
 </style>
   </head>
@@ -10855,8 +10918,9 @@ body.with-top-tabs .section{scroll-margin-top:44px}
 .filters label{min-width:0}
 .filters input[type=&quot;date&quot;]{padding-right:4px}
 @media (min-width:1201px){
-  .filters{grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,.85fr) minmax(126px,1.15fr) minmax(126px,1.15fr);gap:8px}
+  .filters{grid-template-columns:minmax(0,.9fr) minmax(0,.72fr) minmax(0,.75fr) minmax(0,.95fr) minmax(0,1.05fr) minmax(0,.72fr) minmax(0,.7fr) minmax(118px,1.05fr) minmax(118px,1.05fr);gap:8px}
 }
+
 
 </style>
     <style>
