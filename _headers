@@ -6,19 +6,9 @@
   Cache-Control: no-cache
 /monitor.html
   Cache-Control: no-cache
-/data-core-f76c51179d.json.gz
+/data-core-edf6391d79.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/data-keyword-ceff21496a.json.gz
+/data-keyword-93a797e0fd.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/data-audience-ed648208f9.json.gz
+/data-audience-aaef20dbd4.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/agent-monitor/
-  Cache-Control: no-cache
-/agent-monitor/*
-  Cache-Control: no-cache
-/strategy-package/lc-7481/
-  Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
-/strategy-package/lc-7481/*
-  Cache-Control: no-cache
-  X-Robots-Tag: noindex, nofollow
