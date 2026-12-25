@@ -698,13 +698,8 @@ window.__MONITOR_MONTHLY__ = {"2026-12":{"kind":"monthly","key":"2026-12","label
           (i < items.length - 1 ? '<span class="arrow">›</span>' : '');
       }).join("");
     }
-    function group(title, items){
-      if (!items || !items.length) return "";
-      return '<div class="chain-title">' + esc(title) + '</div><div class="chain-row">' + chips(items) + '</div>';
-    }
-    var html = "";
-    if (f.chains && f.chains.length){
-      html = f.chains.map(function(g){
+    function chainsHtml(list){
+      return (list || []).map(function(g){
         var rows = (g.rows && g.rows.length) ? g.rows : [{ nodes: g.nodes || [] }];
         var body = rows.map(function(r){
           return (r.label ? '<div class="chain-sub">' + esc(r.label) + '</div>' : '') +
@@ -712,17 +707,69 @@ window.__MONITOR_MONTHLY__ = {"2026-12":{"kind":"monthly","key":"2026-12","label
         }).join("");
         return '<div class="chain-group"><div class="chain-title">' + esc(g.title || "") + '</div>' + body + '</div>';
       }).join("");
-    } else {
-      html =
-        '<div class="chain-group">' + group("主链", f.main) + '</div>' +
-        '<div class="chain-group">' + group("计划链", f.plan) + '</div>' +
-        '<div class="chain-group">' + group("贯穿能力", f.support) + '</div>';
     }
-    $("chainBody").innerHTML = html;
+    function deriveChains(flow){
+      var all = [].concat(flow.main || [], flow.plan || [], flow.support || []);
+      function pick(names, step, fallbackLabel, fallbackNote){
+        var hit = null;
+        for (var i = 0; i < names.length && !hit; i++){
+          for (var j = 0; j < all.length; j++){
+            if (all[j].name === names[i]){ hit = all[j]; break; }
+          }
+        }
+        if (hit) return { name: hit.name, step: step, state: hit.state, stateLabel: hit.stateLabel, note: hit.note || "" };
+        return { name: names[0], step: step, state: "gray", stateLabel: fallbackLabel, note: fallbackNote };
+      }
+      function role(label, names, step, okStateLabel){
+        var n = pick(names, step, "数据缺口", "本快照未单独记录该环节状态（数据缺口）");
+        if (okStateLabel && n.stateLabel === "数据缺口"){ n.stateLabel = okStateLabel; }
+        n.name = label;
+        return n;
+      }
+      return [
+        { title: "月度规划链（Plan）", nodes: [
+          pick(["数据运营"], "数据包+基线", "数据缺口", "本快照未单独记录该环节状态（数据缺口）"),
+          pick(["复盘分析"], "上月复盘", "数据缺口", "本快照未单独记录该环节状态（数据缺口）"),
+          pick(["策略优化"], "月度策略包", "数据缺口", "本快照未单独记录该环节状态（数据缺口）"),
+          pick(["Owner 审批"], "L2 确认", "数据缺口", "本快照未单独记录 Owner 审批环节状态（数据缺口）"),
+          pick(["基线写入"], "配置版本化", "待写入", "快照未单独记录基线写入环节状态（数据缺口）"),
+          pick(["全员读取"], "同一版本", "待生效", "快照未单独记录基线生效环节状态（数据缺口）")
+        ]},
+        { title: "日常循环（Do）｜盯盘 → 策略 → 计划 → 执行", nodes: [
+          pick(["盯盘诊断"], "7轮+商智", "数据缺口", "本快照未单独记录盯盘环节状态（数据缺口）"),
+          pick(["策略优化"], "评估+动作单", "数据缺口", "本快照未单独记录策略环节状态（数据缺口）"),
+          pick(["计划统筹"], "计划调整 list", "待衔接", "快照未单独记录计划统筹环节状态（数据缺口）"),
+          pick(["执行专员"], "唯一执行", "待命", "快照未单独记录执行环节状态（数据缺口）"),
+          pick(["结果回流"], "数据/复盘", "待闭环", "快照未单独记录结果回流环节状态（数据缺口）")
+        ]},
+        { title: "动作分流与审批闸门", rows: [
+          { label: "快链 · 止损 / 关键词 / 人群", nodes: [
+            role("策略动作单", ["策略优化"], "唯一出口", "唯一出口"),
+            role("风控校验", ["风控 Agent", "风控"], "前置校验", "待承接"),
+            role("Owner L2", ["Owner 审批"], "逐单审批", "待审批"),
+            role("执行专员", ["执行专员"], "唯一执行", "待命")
+          ]},
+          { label: "计划级 · 结构级调整", nodes: [
+            role("策略事项清单", ["策略优化"], "策略输出", "待审阅"),
+            role("计划调整 list", ["计划统筹"], "计划统筹", "待衔接"),
+            role("风控校验", ["风控 Agent", "风控"], "前置校验", "待承接"),
+            role("Owner L2", ["Owner 审批"], "逐单审批", "待审批"),
+            role("执行专员", ["执行专员"], "唯一执行", "待命")
+          ]}
+        ]},
+        { title: "独立并行与调度贯穿", nodes: [
+          role("风控业务监控", ["风控 Agent", "风控"], "业务风控", "待承接"),
+          pick(["复盘分析"], "独立复盘域", "数据缺口", "本快照未单独记录复盘环节状态（数据缺口）"),
+          pick(["调度 Agent"], "路由·SLA·监测", "数据缺口", "本快照未单独记录调度环节状态（数据缺口）"),
+          pick(["素材设计"], "按需 Brief", "数据缺口", "本快照未单独记录素材环节状态（数据缺口）")
+        ]}
+      ];
+    }
+    $("chainBody").innerHTML = chainsHtml((f.chains && f.chains.length) ? f.chains : deriveChains(f));
     var hint = $("chainHint");
     if (hint){
-      if (f.chainHint) hint.textContent = f.chainHint;
-      hint.setAttribute("data-tip", f.chainNote || "运行链路按最新京东投放团队运行流程呈现");
+      hint.textContent = f.chainHint || "规划链 · 日常循环 · 动作闸门 · 独立并行";
+      hint.setAttribute("data-tip", f.chainNote || "运行链路按最新京东投放团队运行流程呈现（Owner 2026-12-24 确认：日常循环 盯盘→策略→计划→执行）");
     }
   }
 
