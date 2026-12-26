@@ -6,13 +6,9 @@
   Cache-Control: no-cache
 /monitor.html
   Cache-Control: no-cache
-/data-core-122bca2119.json.gz
+/data-core-b8bddde06d.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/data-keyword-bbcd4bc2ae.json.gz
+/data-keyword-2809109888.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/data-audience-0e8c15f398.json.gz
+/data-audience-5b3aebabfe.json.gz
   Cache-Control: public, max-age=31536000, immutable
-/agent-monitor/
-  Cache-Control: no-cache
-/agent-monitor/*
-  Cache-Control: no-cache
