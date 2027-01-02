@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": {
+    "core-keyword-source.json.gz": {
+      "bytes": 753064,
+      "sha256": "40dec68c9434795f68595b2e0744c83f0c932cfd6d9532640ae56487ea45c29b"
+    },
+    "data-audience-e3380ed9da.json.gz": {
+      "bytes": 14610874,
+      "sha256": "e3380ed9dab6c13149d557947c10518c0137eb75f43d84eb33ca3e7e31ba3f02"
+    },
+    "data-core-3f96c6e863.json.gz": {
+      "bytes": 3062130,
+      "sha256": "3f96c6e863fa7c3b94ff5ff3241cd4b19ea7a2865f066f91994b15bab488ced9"
+    },
+    "data-keyword-ecb3daef12.json.gz": {
+      "bytes": 5271263,
+      "sha256": "ecb3daef1257de3fbf8c2d407e07f0f0c4c4a91d1a98df840805251c4b52b0f3"
+    },
+    "index.html": {
+      "bytes": 478306,
+      "sha256": "c8c4cdeea381b9339bc2cb9afb11b991b494a991d74e2c09cce528bb0170d718"
+    }
+  }
+}

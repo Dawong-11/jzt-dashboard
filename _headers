@@ -4,6 +4,8 @@
   Cache-Control: no-cache
 /core-keyword-source.json.gz
   Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache
 /data-core-3f96c6e863.json.gz
   Cache-Control: public, max-age=31536000, immutable
 /data-keyword-ecb3daef12.json.gz
